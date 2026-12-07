@@ -33,7 +33,7 @@ The principal security boundaries are:
 - `packages/core/src/telesurgery_core/video/codecs.py` encodes and decodes H.264, H.265, and NVJPEG on the GPU through a locally patched `PyNvVideoCodec` and `nvidia-nvimgcodec`. `packages/app/src/telesurgery/server/media.py` forwards already-encoded H.264 to browsers with `aiortc` and does not transcode it.
 - `packages/sim/src/telesurgery_sim/runtime/launch.py` starts `nvcr.io/nvidia/isaac-sim:6.0.1` with `ACCEPT_EULA=Y`. `scripts/docker.sh` runs the application container with `--network host` and, for a node, mounts `/var/run/docker.sock`.
 - `scripts/build_franka.sh` can write `/etc/security/limits.d/90-telesurgery-franka-*.conf` so the operator can use real-time priority 99.
-- GitHub Actions in `.github/workflows/` check out with `persist-credentials: false` and `contents: read`. Blossom CI uses the `BLOSSOM_KEY` and `CI_SERVER` secrets and accepts `/build` only from the accounts named in `blossom-ci.yml`.
+- GitHub Actions in `.github/workflows/` check out with `persist-credentials: false`. The project's own workflows declare `contents: read`; the Blossom vendor template runs with the repository's default token permissions. Blossom CI uses the `BLOSSOM_KEY` and `CI_SERVER` secrets and accepts `/build` only from the accounts named in `blossom-ci.yml`.
 
 ### Threat Model
 
