@@ -6,7 +6,7 @@ The 77 external distributions in `uv.lock` are the union of three distinct selec
 
 - **Release runtime (39):** selected by `uv sync --locked --all-packages --no-dev --extra codecs-cu13 --extra tokenizer-cu13`. Platform markers determine which artifacts are installed on a particular target.
 - **Optional Franka-only additions (17):** selected only by `telesurgery-robots[franka]` and not already in the release runtime selection. Ten additional Franka dependencies are shared with the runtime selection and appear in the runtime table.
-- **Development-only (21):** selected by the `dev` dependency group and absent from release and Franka selections. Three development dependencies are shared with the runtime selection and appear in the runtime table.
+- **Development-only (21):** selected by the `dev` dependency group and absent from release and Franka selections. Two development dependencies are shared with the runtime selection and appear in the runtime table.
 
 “Distribution” below means the exact wheel or source distribution identified by `uv.lock`. Upstream links are supplied where package metadata does not declare a legal-file path. Non-Python system packages, native source builds, container bases, models, and proprietary components are documented in `NOTICE`.
 
@@ -32,13 +32,13 @@ The 77 external distributions in `uv.lock` are the union of three distinct selec
 | `idna` | 3.20 | BSD-3-Clause | [upstream](https://github.com/kjd/idna) | distribution: `LICENSE.md` | runtime transitive |
 | `ifaddr` | 0.2.0 | MIT | [upstream](https://github.com/pydron/ifaddr) | [upstream `LICENSE.txt`](https://github.com/pydron/ifaddr/blob/master/LICENSE.txt) | runtime direct |
 | `multidict` | 6.9.1 | Apache-2.0 | [upstream](https://github.com/aio-libs/multidict) | distribution: `LICENSE` | runtime transitive |
-| `numpy` | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | [upstream](https://github.com/numpy/numpy) | distribution: `LICENSE.txt` and component license files | runtime direct; shared with Franka |
+| `numpy` | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | [upstream](https://github.com/numpy/numpy) | distribution: `LICENSE.txt` and component license files | runtime direct; shared with Franka |
 | `nvidia-cuda-runtime` | 13.4.92 | NVIDIA proprietary terms | [upstream](https://developer.nvidia.com/cuda-toolkit) | distribution: `License.txt` | runtime transitive |
-| `nvidia-nvimgcodec-cu13` | 0.9.0.20 | Apache-2.0 | [upstream](https://github.com/NVIDIA/nvImageCodec) | distribution: `LICENSE.txt` | runtime direct |
+| `nvidia-nvimgcodec-cu13` | 0.10.0.9 | Apache-2.0 | [upstream](https://github.com/NVIDIA/nvImageCodec) | distribution: `LICENSE.txt` | runtime direct |
 | `opencv-python-headless` | 5.0.0.93 | Apache-2.0 and bundled third-party licenses | [upstream](https://github.com/opencv/opencv-python) | [`LICENSE-3RD-PARTY.txt`](https://github.com/opencv/opencv-python/blob/4.x/LICENSE-3RD-PARTY.txt), [`LICENSE.txt`](https://github.com/opencv/opencv-python/blob/4.x/LICENSE.txt) | runtime direct; shared with Franka |
 | `propcache` | 0.5.4 | Apache-2.0 | [upstream](https://github.com/aio-libs/propcache) | distribution: `LICENSE`, `NOTICE` | runtime transitive |
 | `pycparser` | 3.0 | BSD-3-Clause | [upstream](https://github.com/eliben/pycparser) | distribution: `LICENSE` | runtime transitive; shared with Franka |
-| `pyee` | 13.0.1 | MIT | [upstream](https://github.com/jfhbrook/pyee) | distribution: `LICENSE` | runtime transitive; shared with development |
+| `pyee` | 13.0.1 | MIT | [upstream](https://github.com/jfhbrook/pyee) | distribution: `LICENSE` | runtime transitive |
 | `pylibsrtp` | 1.0.0 | BSD-3-Clause | [upstream](https://github.com/aiortc/pylibsrtp) | distribution: `LICENSE` | runtime transitive |
 | `pynvvideocodec` | 2.2.3 | MIT | [upstream](https://catalog.ngc.nvidia.com/orgs/nvidia/resources/pynvvideocodec) | distribution: `LICENSE.txt`, `NOTICES.txt` | runtime direct |
 | `pyopenssl` | 26.4.0 | Apache-2.0 | [upstream](https://github.com/pyca/pyopenssl) | distribution: `LICENSE` | runtime transitive |
@@ -60,7 +60,7 @@ These packages are selected only when the physical Franka profile is built. Buil
 
 | Component | Version | License / terms | Upstream source | Legal-file location | Distribution role |
 | --- | ---: | --- | --- | --- | --- |
-| `cmake` | 4.4.4 | Apache-2.0 AND BSD-3-Clause | [upstream](https://github.com/scikit-build/cmake-python-distributions) | [wrapper `LICENSE_Apache_20`](https://github.com/scikit-build/cmake-python-distributions/blob/main/LICENSE_Apache_20), [CMake `LICENSE.rst`](https://github.com/Kitware/CMake/blob/v4.4.4/LICENSE.rst) | optional Franka direct/build |
+| `cmake` | 4.4.5 | Apache-2.0 AND BSD-3-Clause | [upstream](https://github.com/scikit-build/cmake-python-distributions) | [wrapper `LICENSE_Apache_20`](https://github.com/scikit-build/cmake-python-distributions/blob/main/LICENSE_Apache_20), [CMake `LICENSE.rst`](https://github.com/Kitware/CMake/blob/v4.4.5/LICENSE.rst) | optional Franka direct/build |
 | `cmeel` | 0.61.0 | BSD-2-Clause | [upstream](https://github.com/cmake-wheel/cmeel) | distribution: `LICENSE` | optional Franka transitive |
 | `cmeel-assimp` | 6.0.5 | BSD-3-Clause | [upstream](https://github.com/cmake-wheel/cmeel-assimp) | [Assimp `LICENSE`](https://github.com/assimp/assimp/blob/master/LICENSE) | optional Franka transitive |
 | `cmeel-boost` | 1.90.0 | BSL-1.0 | [upstream](https://github.com/cmake-wheel/cmeel-boost) | [Boost Software License](https://www.boost.org/LICENSE_1_0.txt) | optional Franka transitive |
@@ -95,12 +95,12 @@ These packages are not selected by release installation commands.
 | `nodeenv` | 1.11.0 | BSD-3-Clause | [upstream](https://github.com/ekalinin/nodeenv) | distribution: `LICENSE`, `AUTHORS` | development transitive |
 | `packaging` | 26.3 | Apache-2.0 OR BSD-2-Clause | [upstream](https://github.com/pypa/packaging) | distribution: `LICENSE`, `LICENSE.APACHE`, `LICENSE.BSD` | development transitive |
 | `platformdirs` | 4.12.2 | MIT | [upstream](https://github.com/tox-dev/platformdirs) | distribution: `LICENSE` | development transitive |
-| `playwright` | 1.63.0 | Apache-2.0 | [upstream](https://github.com/microsoft/playwright-python) | [upstream `LICENSE`](https://github.com/microsoft/playwright-python/blob/main/LICENSE) | development direct |
+| `playwright` | 1.65.2 | Apache-2.0 | [upstream](https://github.com/microsoft/playwright-python) | [upstream `LICENSE`](https://github.com/microsoft/playwright-python/blob/main/LICENSE) | development direct |
 | `pluggy` | 1.6.0 | MIT | [upstream](https://github.com/pytest-dev/pluggy) | distribution: `LICENSE` | development transitive |
 | `pre-commit` | 4.7.0 | MIT | [upstream](https://github.com/pre-commit/pre-commit) | [upstream `LICENSE`](https://github.com/pre-commit/pre-commit/blob/main/LICENSE) | development direct |
 | `pygments` | 2.21.0 | BSD-2-Clause | [upstream](https://github.com/pygments/pygments) | distribution: `AUTHORS`, `LICENSE` | development transitive |
 | `pytest` | 9.1.1 | MIT | [upstream](https://github.com/pytest-dev/pytest) | distribution: `LICENSE` | development direct |
-| `pytest-asyncio` | 1.4.0 | Apache-2.0 | [upstream](https://github.com/pytest-dev/pytest-asyncio) | distribution: `LICENSE` | development direct |
+| `pytest-asyncio` | 1.5.0 | Apache-2.0 | [upstream](https://github.com/pytest-dev/pytest-asyncio) | distribution: `LICENSE` | development direct |
 | `pytest-xdist` | 3.8.0 | MIT | [upstream](https://github.com/pytest-dev/pytest-xdist) | distribution: `LICENSE` | development direct |
 | `python-discovery` | 1.6.1 | MIT | [upstream](https://github.com/tox-dev/python-discovery) | distribution: `LICENSE` | development transitive |
 | `ruff` | 0.17.1 | MIT | [upstream](https://github.com/astral-sh/ruff) | distribution: `LICENSE` | development direct |

@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from playwright.async_api import async_playwright, expect
+from robot_actions import action_finished
 from telesurgery_robots.franka.poses import FRANKA_HOME, FRANKA_SPEED
 
 STATIC = Path(__file__).parents[2] / "packages/app/src/telesurgery/server/static"
@@ -104,7 +105,8 @@ async def test_joint_button_and_key_are_single_steps(percent, simulation):
             await speed.press("Enter")
             await expect(speed).to_have_value(str(percent))
             plus = page.get_by_role("button", name="Franka joints 5 increase (T)", exact=True)
-            await plus.click()
+            async with action_finished(page, "robot.move"):
+                await plus.click()
             await page.clock.run_for(100)
             assert len(moves()) == 1
             assert moves()[0]["params"] == {
@@ -121,13 +123,15 @@ async def test_joint_button_and_key_are_single_steps(percent, simulation):
             await wait_moves(4)
             assert moves()[1]["params"]["mode"] == "step"
             assert all(c["params"]["mode"] == "jog" for c in moves()[2:])
-            await page.mouse.up()
-            await page.clock.run_for(150)
+            async with action_finished(page, "robot.hold"):
+                await page.mouse.up()
+                await page.clock.run_for(150)
             assert calls[-1]["action"] == "robot.hold"
             count = len(moves())
             await page.clock.run_for(700)
             assert len(moves()) == count  # Release stops jogging, with no queued input.
-            await page.keyboard.down("t")
+            async with action_finished(page, "robot.move"):
+                await page.keyboard.down("t")
             await page.clock.run_for(100)
             await page.keyboard.down("t")  # OS autorepeat must not duplicate a step.
             assert len(moves()) == count + 1
@@ -142,8 +146,9 @@ async def test_joint_button_and_key_are_single_steps(percent, simulation):
                 else:
                     assert 0 < delta <= step_size * 2
                 assert move["params"]["speed_deg_s"] == speed_value
-            await page.keyboard.up("t")
-            await page.clock.run_for(150)
+            async with action_finished(page, "robot.hold"):
+                await page.keyboard.up("t")
+                await page.clock.run_for(150)
             assert calls[-1]["action"] == "robot.hold"
             count = len(moves())
             await page.clock.run_for(700)

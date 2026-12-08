@@ -11,7 +11,7 @@ from pathlib import Path
 # full Apache-2.0 notice; permit only the reviewed workflow with pinned actions
 # and a checkout that does not persist credentials.
 BLOSSOM_TEMPLATE = Path(".github/workflows/blossom-ci.yml")
-BLOSSOM_SHA256 = "f6a1b29d52d3b73668de2c43a9aa466ebecc381bd4d037a302179b1c3bec2642"
+BLOSSOM_SHA256 = "6a74af4d0272e8f18884f31e17012db6028e3dbf4444762dfdf2822dc2bfc4d3"
 
 
 def main():

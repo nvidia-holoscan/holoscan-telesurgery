@@ -4,10 +4,12 @@
 """Keyboard input uses the shared joint pipeline and never resumes interrupted motion."""
 
 import json
+import math
 from pathlib import Path
 
 import pytest
 from playwright.async_api import async_playwright, expect
+from robot_actions import action_finished
 
 STATIC = Path(__file__).parents[2] / "packages/app/src/telesurgery/server/static"
 
@@ -63,6 +65,7 @@ async def test_keyboard_mapping_permission_and_robot_switch(kind):
         browser = await p.chromium.launch()
         try:
             page = await browser.new_page(viewport={"width": 1440, "height": 1000})
+
             page.on("pageerror", lambda e: errors.append(str(e)))
             await page.route("http://localhost:8777/**", route)
             # CI scheduling must not impersonate a stalled input timer.
@@ -102,31 +105,43 @@ async def test_keyboard_mapping_permission_and_robot_switch(kind):
                 assert all(
                     v == 0 for key, values in command.items() if key != first for v in values
                 )
-            await page.keyboard.press("Escape")
-            await page.clock.run_for(100)
+            async with action_finished(page, "robot.hold"):
+                await page.keyboard.press("Escape")
+                await page.clock.run_for(100)
             assert calls[-1]["action"] == "robot.hold"
             calls.clear()
             if not kind.startswith("franka"):
-                await page.keyboard.down("q")
+                async with action_finished(page, "robot.move"):
+                    await page.keyboard.down("q")
                 await page.clock.run_for(80)
-                await page.keyboard.down("u")
-                await page.clock.run_for(650)
+                async with action_finished(page, "robot.move"):
+                    await page.keyboard.down("u")
+                async with action_finished(page, "robot.move", lambda p: p["mode"] == "jog"):
+                    # Advance to the first repeat, leaving the clock paused for its reply.
+                    await page.clock.run_for(400)
                 moves = [c for c in calls if c["action"] == "robot.move"]
                 command = moves[-1]["params"]["command"]
                 distance = command["left"][0]
-                assert 0.076 <= distance <= 0.16
+                # Scaling the capped jog by arm speed can round the bound up by one ULP.
+                max_distance = math.nextafter(0.16, math.inf)
+                assert 0.076 <= distance <= max_distance
                 assert command == {"left": [distance, 0, 0, 0], "right": [distance, 0, 0, 0]}
-                await page.keyboard.up("q")
-                await page.clock.run_for(150)
+                async with action_finished(
+                    page, "robot.move", lambda p: not any(p["command"]["left"])
+                ):
+                    await page.keyboard.up("q")
+                    for _ in range(6):
+                        await page.clock.run_for(25)
                 moves = [c for c in calls if c["action"] == "robot.move"]
                 command = moves[-1]["params"]["command"]
-                assert 0.076 <= command["right"][0] <= 0.16
+                assert 0.076 <= command["right"][0] <= max_distance
                 assert command == {
                     "left": [0, 0, 0, 0],
                     "right": [command["right"][0], 0, 0, 0],
                 }
-                await page.keyboard.up("u")
-                await page.clock.run_for(150)
+                async with action_finished(page, "robot.hold"):
+                    await page.keyboard.up("u")
+                    await page.clock.run_for(150)
                 assert calls[-1]["action"] == "robot.hold"
                 calls.clear()
             # Older nodes advertise only step_deg; their limit still applies.
@@ -148,7 +163,8 @@ async def test_keyboard_mapping_permission_and_robot_switch(kind):
                 assert not [c for c in calls if c["action"] == "robot.move"]
             await page.keyboard.down("j" if kind.startswith("franka") else ";")
             await page.clock.run_for(130)
-            await page.keyboard.press("Escape")
+            async with action_finished(page, "robot.hold"):
+                await page.keyboard.press("Escape")
             await page.keyboard.up("j" if kind.startswith("franka") else ";")
             await page.clock.run_for(100)
             moves = [c for c in calls if c["action"] == "robot.move"]
@@ -179,10 +195,15 @@ async def test_keyboard_mapping_permission_and_robot_switch(kind):
             negative_keys = "asdfghj" if kind.startswith("franka") else "asdfjkl;"
             for index, key in enumerate(negative_keys):
                 calls.clear()
-                await page.keyboard.down(key)
-                await page.clock.run_for(700)
-                await page.keyboard.up(key)
-                await page.clock.run_for(100)
+                async with action_finished(page, "robot.move"):
+                    await page.keyboard.down(key)
+                # Each repeat waits for the preceding routed HTTP acknowledgement.
+                for duration in (500, 200):
+                    async with action_finished(page, "robot.move"):
+                        await page.clock.run_for(duration)
+                async with action_finished(page, "robot.hold"):
+                    await page.keyboard.up(key)
+                    await page.clock.run_for(100)
                 moves = [c for c in calls if c["action"] == "robot.move"]
                 assert len(moves) >= 3
                 assert moves[0]["params"]["mode"] == "step"
