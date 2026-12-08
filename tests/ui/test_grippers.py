@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from playwright.async_api import async_playwright, expect
+from robot_actions import action_finished
 from telesurgery_robots.adapters.base import controls
 from telesurgery_robots.adapters.simulation import MiraSimulation
 from telesurgery_robots.mira.adapter import MiraAdapter
@@ -157,12 +158,14 @@ async def test_mira_gripper_buttons_and_home_permissions(simulation):
                     control = page.get_by_role("button", name=f"{label} {arm} gripper")
                     await control.hover()
                     before = len(calls)
-                    await page.mouse.down()
-                    # Let the routed HTTP acknowledgements settle between grip ticks.
-                    for _ in range(7):
-                        await page.clock.run_for(50)
-                    await page.mouse.up()
-                    await page.clock.run_for(100)
+                    async with action_finished(page, "robot.move"):
+                        await page.mouse.down()
+                    for duration in (150, 200):
+                        async with action_finished(page, "robot.move"):
+                            await page.clock.run_for(duration)
+                    async with action_finished(page, "robot.hold"):
+                        await page.mouse.up()
+                        await page.clock.run_for(100)
                     moves = [c for c in calls[before:] if c["action"] == "robot.move"]
                     assert len(moves) >= 3
                     for move in moves:
@@ -185,19 +188,27 @@ async def test_mira_gripper_buttons_and_home_permissions(simulation):
             slow_rate = 0.1 if simulation else 0.2
             await speed.press("Enter")
             await page.locator(".gripper-controls").focus()
-            await page.keyboard.down("x")
-            await page.keyboard.down("n")
-            await page.clock.run_for(300)
+            async with action_finished(page, "robot.move"):
+                await page.keyboard.down("x")
+            async with action_finished(
+                page, "robot.move", lambda p: p["command"]["velocity"]["right"] < 0
+            ):
+                await page.keyboard.down("n")
+                await page.clock.run_for(300)
             assert [c for c in calls if c["action"] == "robot.move"][-1]["params"]["command"] == {
                 "velocity": {"left": slow_rate, "right": -slow_rate}
             }
-            await page.keyboard.up("x")
-            await page.clock.run_for(100)
+            async with action_finished(
+                page, "robot.move", lambda p: p["command"]["velocity"]["left"] == 0
+            ):
+                await page.keyboard.up("x")
+                await page.clock.run_for(100)
             assert [c for c in calls if c["action"] == "robot.move"][-1]["params"]["command"] == {
                 "velocity": {"left": 0, "right": -slow_rate}
             }
-            await page.keyboard.up("n")
-            await page.clock.run_for(100)
+            async with action_finished(page, "robot.hold"):
+                await page.keyboard.up("n")
+                await page.clock.run_for(100)
             assert calls[-1]["action"] == "robot.hold"
             # A focus loss stops motion; repeated keydown cannot restart it.
             await page.keyboard.down("x")
@@ -232,16 +243,19 @@ async def test_mira_gripper_buttons_and_home_permissions(simulation):
             await page.clock.run_for(600)
             assert len([c for c in calls if c["action"] == "robot.move"]) == before + 1
             await page.keyboard.up("m")
+            await page.clock.run_for(20)  # End the physical key hold before pressing again.
             reject = False
             await expect(
                 page.get_by_role("button", name="Release control", exact=True)
             ).to_be_visible()
             await expect(page.get_by_role("button", name="Open right gripper")).to_be_enabled()
             await page.locator(".gripper-controls").focus()
-            await page.keyboard.down("m")
+            async with action_finished(page, "robot.move"):
+                await page.keyboard.down("m")
             await page.clock.run_for(150)
-            await page.keyboard.up("m")
-            await page.clock.run_for(100)
+            async with action_finished(page, "robot.hold"):
+                await page.keyboard.up("m")
+                await page.clock.run_for(100)
             assert calls[-1]["action"] == "robot.hold"
             state["session"]["robot"] = False
             await page.clock.run_for(1100)
