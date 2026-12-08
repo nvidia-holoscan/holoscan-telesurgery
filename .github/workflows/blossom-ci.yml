@@ -60,6 +60,7 @@ jobs:
           repository: ${{ fromJson(needs.Authorization.outputs.args).repo }}
           ref: ${{ fromJson(needs.Authorization.outputs.args).ref }}
           lfs: 'true'
+          persist-credentials: false
 
       - name: Run blossom action
         uses: NVIDIA/blossom-action@9693878cc44774bf506d8bd44bea3fc8920bc369 # main

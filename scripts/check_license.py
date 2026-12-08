@@ -8,9 +8,10 @@ import sys
 from pathlib import Path
 
 # Blossom validates workflows against supported templates. Preserve the vendor's
-# full Apache-2.0 notice; permit only the reviewed workflow with pinned actions.
+# full Apache-2.0 notice; permit only the reviewed workflow with pinned actions
+# and a checkout that does not persist credentials.
 BLOSSOM_TEMPLATE = Path(".github/workflows/blossom-ci.yml")
-BLOSSOM_SHA256 = "db3ae7177f667063b126f75a9ac7bf20b0d3cd9caf49589e944aea47bca6977e"
+BLOSSOM_SHA256 = "f6a1b29d52d3b73668de2c43a9aa466ebecc381bd4d037a302179b1c3bec2642"
 
 
 def main():
