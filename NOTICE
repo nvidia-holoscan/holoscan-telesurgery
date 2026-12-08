@@ -23,8 +23,12 @@ Version 7.0.1. CI only.
 Licensed under MIT (https://github.com/actions/checkout/blob/v7.0.1/LICENSE)
 
 astral-sh/setup-uv (https://github.com/astral-sh/setup-uv)
-Version 10.4.0. CI only.
-Licensed under MIT (https://github.com/astral-sh/setup-uv/blob/v10.4.0/LICENSE)
+Version 10.4.2. CI only.
+Licensed under MIT (https://github.com/astral-sh/setup-uv/blob/v10.4.2/LICENSE)
+
+actions/setup-node (https://github.com/actions/setup-node)
+Version 7.2.0. CI only.
+Licensed under MIT (https://github.com/actions/setup-node/blob/v7.2.0/LICENSE)
 
 Corresponding source for GPL and LGPL components installed from Ubuntu 24.04 is available from the Ubuntu archive for that release. Corresponding source for other copyleft components is at the URLs below.
 
