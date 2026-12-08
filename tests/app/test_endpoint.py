@@ -9,6 +9,7 @@ import threading
 import time
 
 import pytest
+from telesurgery.nodes.address import fingerprint
 
 pytest.importorskip("holoscan")
 from telesurgery.server.application import Application  # noqa: E402
@@ -40,7 +41,12 @@ async def test_removed_camera_does_not_block_selecting_replacement(
         await patient.start()
         _, key = await enrolled_node(patient, tmp_path / "node")
         await surgeon.start()
-        grant = await surgeon.connect(f"127.0.0.1:{patient.endpoint_port}", "Observer", False)
+        grant = await surgeon.connect(
+            f"127.0.0.1:{patient.endpoint_port}",
+            "Observer",
+            False,
+            patient_fingerprint=fingerprint(patient.directory),
+        )
         await patient.action("access.approve", {"id": grant["id"]})
         await until(lambda: surgeon.remote_status.get("status") == "approved")
         await surgeon.action("view", {"cameras": [f"{key}:old", f"{key}:retained"]})
@@ -71,7 +77,16 @@ async def test_patient_restart_restores_selection_but_revocation_stops_rejoin(
         await patient.start()
         await surgeon.start()
         address = f"127.0.0.1:{patient.endpoint_port}"
-        grant = await surgeon.connect(address, "Observer", False)
+        request = {"address": address, "name": "Observer", "robot": False}
+        with pytest.raises(PermissionError, match="Supply the SHA-256 fingerprint"):
+            await surgeon.action("connect", request)
+        with pytest.raises(PermissionError, match="fingerprint is incorrect"):
+            await surgeon.action("connect", {**request, "fingerprint": "0" * 64})
+        assert not patient.access.surgeons
+        assert not (surgeon.directory / "peers.yaml").exists()
+        grant = await surgeon.action(
+            "connect", {**request, "fingerprint": fingerprint(patient.directory)}
+        )
         await patient.action("access.approve", {"id": grant["id"]})
         await until(lambda: surgeon.remote_status.get("status") == "approved")
         await surgeon.action("view", {"cameras": ["node:camera"]})
@@ -129,7 +144,9 @@ async def test_returning_surgeon_waits_for_previous_connection_cleanup(tmp_path,
         await patient.start()
         await surgeon.start()
         address = f"127.0.0.1:{patient.endpoint_port}"
-        first = await surgeon.connect(address, "Surgeon", False)
+        first = await surgeon.connect(
+            address, "Surgeon", False, patient_fingerprint=fingerprint(patient.directory)
+        )
         previous = first["id"]
         await patient.action("access.approve", {"id": previous})
         await surgeon.action("disconnect", {})
@@ -181,7 +198,9 @@ async def test_silent_surgeon_expires_and_same_identity_can_return(tmp_path, mon
         await patient.action("access.approve", {"id": previous, "robot": True})
         # Preserve the live duplicate-identity guard.
         with pytest.raises(RuntimeError, match="already connected"):
-            await surgeon.connect(address, "Surgeon", True)
+            await surgeon.connect(
+                address, "Surgeon", True, patient_fingerprint=fingerprint(patient.directory)
+            )
         # Leave the old socket open, but send no more data, like a lost laptop.
         await until(lambda: previous not in patient.access.surgeons)
         assert not patient.access.identities
@@ -244,8 +263,12 @@ async def test_two_surgeons_admission_handoff_and_disconnect(tmp_path, enrolled_
             node, node_id = await enrolled_node(patient, host)
             robot_id = f"{node_id}:mira"
             address = f"127.0.0.1:{patient.endpoint_port}"
-            first = await one.connect(address, "Same name", True)
-            second = await two.connect(address, "Same name", True)
+            first = await one.connect(
+                address, "Same name", True, patient_fingerprint=fingerprint(patient.directory)
+            )
+            second = await two.connect(
+                address, "Same name", True, patient_fingerprint=fingerprint(patient.directory)
+            )
             assert first["id"] != second["id"]
             assert "robots" not in await one.remote.call("status")
             with pytest.raises(RuntimeError, match="approval"):

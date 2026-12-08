@@ -8,6 +8,7 @@ import importlib.util
 
 import pytest
 from aiortc import RTCPeerConnection, RTCSessionDescription
+from telesurgery.nodes.address import fingerprint
 from telesurgery.server.application import Application
 
 pytest.importorskip("holoscan")
@@ -59,7 +60,10 @@ async def test_neural_switch_on_direct_node_stream(tmp_path, monkeypatch, enroll
         process = node.node.local.workers["test"]["process"]
         await surgeon.start()
         admission = await surgeon.connect(
-            f"127.0.0.1:{patient.endpoint_port}", "Trial viewer", False
+            f"127.0.0.1:{patient.endpoint_port}",
+            "Trial viewer",
+            False,
+            patient_fingerprint=fingerprint(patient.directory),
         )
         await patient.action("access.approve", {"id": admission["id"]})
         await until(lambda: camera in {c["id"] for c in surgeon.remote_status.get("cameras", [])})

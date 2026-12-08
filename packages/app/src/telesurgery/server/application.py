@@ -24,7 +24,7 @@ from telesurgery.controller.replay import (
     read_rows,
 )
 from telesurgery.controller.replay_handoff import ReplayHandoff
-from telesurgery.nodes.address import endpoint
+from telesurgery.nodes.address import endpoint, fingerprint
 from telesurgery.nodes.registry import NodeRegistry
 from telesurgery.server.media import Media
 from telesurgery.server.streams import DirectStreams
@@ -42,7 +42,7 @@ LOG = logging.getLogger(__name__)
 
 
 class Application:
-    def __init__(self, role, directory, endpoint_port=7447, *, endpoint_host="0.0.0.0"):  # nosec B104
+    def __init__(self, role, directory, endpoint_port=7447, *, endpoint_host="127.0.0.1"):
         self.role, self.directory = role, Path(directory)
         self.endpoint_port = endpoint_port
         self.endpoint_host = endpoint_host
@@ -105,6 +105,7 @@ class Application:
                 ssl_handshake_timeout=10,
             )
             self.endpoint_port = self.server.sockets[0].getsockname()[1]
+            LOG.info("Patient endpoint SHA-256 fingerprint: %s", fingerprint(self.directory))
         else:
             loop = asyncio.get_running_loop()
 
@@ -778,7 +779,7 @@ class Application:
                 continue
             await self._stop_reserved(key)
 
-    async def connect(self, address, name, robot, *, reconnecting=False):
+    async def connect(self, address, name, robot, *, patient_fingerprint=None, reconnecting=False):
         if not reconnecting:
             await self._cancel_reconnect()
             self.join_request = {"address": address, "name": name, "robot": robot}
@@ -799,7 +800,7 @@ class Application:
                 "(default 7447), not the browser dashboard port."
             ) from exc
         try:
-            pin_peer(writer, address, self.directory)
+            pin_peer(writer, address, self.directory, patient_fingerprint)
         except Exception:
             writer.close()
             raise
@@ -1117,7 +1118,10 @@ class Application:
                 return True
             if method == "connect":
                 return await self.connect(
-                    params["address"], params["name"], params.get("robot", False)
+                    params["address"],
+                    params["name"],
+                    params.get("robot", False),
+                    patient_fingerprint=params.get("fingerprint"),
                 )
             if method == "disconnect":
                 await self._cancel_reconnect()

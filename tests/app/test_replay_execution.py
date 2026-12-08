@@ -12,6 +12,7 @@ import time
 
 import numpy as np
 import pytest
+from telesurgery.nodes.address import fingerprint
 
 pytest.importorskip("holoscan")
 from telesurgery.controller.replay import Catalog, Rendezvous  # noqa: E402
@@ -244,7 +245,12 @@ async def test_remote_feedback_replay_reaches_grip_goal_and_stops(
             await patient.start()
             _, node = await enrolled_node(patient, host)
             await surgeon.start()
-            grant = await surgeon.connect(f"127.0.0.1:{patient.endpoint_port}", "Replay", True)
+            grant = await surgeon.connect(
+                f"127.0.0.1:{patient.endpoint_port}",
+                "Replay",
+                True,
+                patient_fingerprint=fingerprint(patient.directory),
+            )
             await patient.action("access.approve", {"id": grant["id"], "robot": True})
             async with asyncio.timeout(10):
                 while surgeon.remote_status.get("status") != "approved":
@@ -477,7 +483,12 @@ async def test_two_surgeons_release_donor_only_after_delayed_receiver_grasps(
             _, node = await enrolled_node(patient, host)
             for role, surgeon in surgeons.items():
                 await surgeon.start()
-                grant = await surgeon.connect(f"127.0.0.1:{patient.endpoint_port}", role, True)
+                grant = await surgeon.connect(
+                    f"127.0.0.1:{patient.endpoint_port}",
+                    role,
+                    True,
+                    patient_fingerprint=fingerprint(patient.directory),
+                )
                 await patient.action("access.approve", {"id": grant["id"], "robot": True})
                 async with asyncio.timeout(10):
                     while surgeon.remote_status.get("status") != "approved":

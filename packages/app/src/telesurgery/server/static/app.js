@@ -1067,6 +1067,7 @@ $("#join-form").addEventListener("submit", async (event) => {
     try {
         await action("connect", {
             address: form.get("address"),
+            fingerprint: form.get("fingerprint"),
             name: form.get("name"),
             robot: form.has("robot"),
         });

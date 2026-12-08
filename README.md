@@ -50,30 +50,32 @@ For a node connected to a **physical Franka**, run this instead to include the r
 
 Setups are cached; use `--force` to rerun. Native setup builds SDK 5 and logs to `build/setup.log`. Retry failed downloads without deleting `build/`. On slow connections, avoid simultaneous native and Docker builds.
 
-Follow the quickstart below, omitting `--docker` from run commands. Simulation nodes still require Docker for Isaac Sim.
+Follow the quickstart below, omitting the Docker launcher options before the role. Simulation nodes still require Docker for Isaac Sim.
 
 ## Quickstart
 
-Start each service in a separate terminal. The commands below use Docker.
+Start each service in a separate terminal. Live Docker services require `--host-network` for host interfaces, device discovery and direct media. Add `--docker-socket` only to nodes that launch Isaac Sim or a managed MIRA controller (including saved profiles). It grants the node control of the host Docker daemon.
 
 ### 1. Patient
 
 ```bash
-./run.sh --docker patient
+./run.sh --docker --host-network patient
 ```
 
-Open **[localhost:8000](http://localhost:8000)**. Your room starts empty.
+Open **[localhost:8000](http://localhost:8000)**. Your room starts empty. To accept nodes or surgeons on another machine, add `--endpoint-host PATIENT_LAN_IP` to the patient command. Share the SHA-256 fingerprint printed in the patient terminal with each operator through a trusted channel.
 
 ### 2. Nodes
 
 Choose a **simulation** node or a **physical** node. Physical nodes can provide cameras (including HSB), robots, or both.
+
+For a new patient address, set `PATIENT_FINGERPRINT` in the node terminal to the 64-character value from the patient operator. Once the node has saved the verified pin, you can omit `--patient-fingerprint` on later starts.
 
 #### Simulation nodes
 
 Select a simulation with `--sim`: `mira`, `franka` or [CMR Versius](#cmr-versius-simulation) (`versius`).
 
 ```bash
-./run.sh --docker node --patient 127.0.0.1 --sim mira
+./run.sh --docker --host-network --docker-socket node --patient 127.0.0.1 --patient-fingerprint "$PATIENT_FINGERPRINT" --sim mira
 ```
 
 #### Physical nodes
@@ -81,7 +83,7 @@ Select a simulation with `--sim`: `mira`, `franka` or [CMR Versius](#cmr-versius
 For cameras, including HSB, start a node without a robot profile:
 
 ```bash
-./run.sh --docker node --patient 127.0.0.1
+./run.sh --docker --host-network node --patient 127.0.0.1 --patient-fingerprint "$PATIENT_FINGERPRINT"
 ```
 
 Cameras are discovered automatically. Connect HSB boards to the configured camera network before starting the node. If the node previously used a robot profile, add `--profile none` to clear its saved profile selection.
@@ -91,13 +93,13 @@ Add a robot profile to include a physical robot alongside any cameras.
 Start a physical Franka node after enabling FCI in Desk:
 
 ```bash
-./run.sh --docker node --patient 127.0.0.1 --profile franka
+./run.sh --docker --host-network node --patient 127.0.0.1 --patient-fingerprint "$PATIENT_FINGERPRINT" --profile franka
 ```
 
 Start a physical MIRA node after copying the vendor API executable to `workspace/mira-api` (or supply its path with `--mira-api PATH`):
 
 ```bash
-./run.sh --docker node --patient 127.0.0.1 --profile mira
+./run.sh --docker --host-network --docker-socket node --patient 127.0.0.1 --patient-fingerprint "$PATIENT_FINGERPRINT" --profile mira
 ```
 
 Run each node on the host running its simulation or connected to its physical devices. If Patient runs on another machine, replace `127.0.0.1` with its IP. See [physical devices](#physical-devices) for Franka address overrides, native setup and HSB cameras.
@@ -109,10 +111,10 @@ Approve each node under **Nodes** in Patient. The node automatically starts conf
 On the surgeon's machine:
 
 ```bash
-./run.sh --docker surgeon
+./run.sh --docker --host-network surgeon
 ```
 
-Open **[localhost:8002](http://localhost:8002)**. Enter the patient hostname, your name and requested access. The default endpoint works when both services run on the same machine.
+Open **[localhost:8002](http://localhost:8002)**. Enter the patient hostname, the fingerprint from the patient operator on the first connection, your name and requested access. The default endpoint works when both services run on the same machine.
 
 Approve the request in Patient, then select feeds and a robot in Surgeon. See [robot controls](docs/robot-controls.md) for keyboard, gamepad and Haply mappings.
 
@@ -132,16 +134,16 @@ unzip CMR_Versius_All_Assets.zip -d workspace/assets/versius
 Start the simulation node:
 
 ```bash
-./run.sh --docker node --patient PATIENT_IP --sim versius
+./run.sh --docker --host-network --docker-socket node --patient PATIENT_IP --patient-fingerprint "$PATIENT_FINGERPRINT" --sim versius
 ```
 
 See [Versius controls](docs/robot-controls.md#versius-simulation) for the two-surgeon handoff demo.
 
 ### Physical devices
 
-- **MIRA:** Copy the vendor API executable to `workspace/mira-api` (or provide `--mira-api PATH`) and run `./run.sh --docker node --patient PATIENT_IP --profile mira`.
-- **Franka:** Enable FCI in Desk and run `./run.sh --docker node --patient PATIENT_IP --profile franka` (native: run `./setup.sh --profile franka` first and omit `--docker`); the default address is `172.16.0.3`, overridden with `--franka-address ROBOT_IP`.
-- **HSB camera:** Connect the board to the node's camera network and run `./run.sh --docker node --patient PATIENT_IP`; boards are discovered automatically with IMX274 sensor 0 as the default ([other sensors](docs/architecture.md#camera-configuration)).
+- **MIRA:** Copy the vendor API executable to `workspace/mira-api` (or provide `--mira-api PATH`) and run `./run.sh --docker --host-network --docker-socket node --patient PATIENT_IP --patient-fingerprint "$PATIENT_FINGERPRINT" --profile mira`.
+- **Franka:** Enable FCI in Desk and run `./run.sh --docker --host-network node --patient PATIENT_IP --patient-fingerprint "$PATIENT_FINGERPRINT" --profile franka` (native: run `./setup.sh --profile franka` first and omit the Docker launcher options); the default address is `172.16.0.3`, overridden with `--franka-address ROBOT_IP`.
+- **HSB camera:** Connect the board to the node's camera network and run `./run.sh --docker --host-network node --patient PATIENT_IP --patient-fingerprint "$PATIENT_FINGERPRINT"`; boards are discovered automatically with IMX274 sensor 0 as the default ([other sensors](docs/architecture.md#camera-configuration)).
 
 ## Miscellaneous
 
@@ -153,8 +155,8 @@ See [Versius controls](docs/robot-controls.md#versius-simulation) for the two-su
 
 ### Network
 
-- Dashboard ports are **8000** and **8002** (`--port`). The TLS patient endpoint is **7447** (`--endpoint-port`), bound to all IPv4 interfaces unless `--endpoint-host` is set.
-- Dashboards bind to `127.0.0.1`. For network access, use `--host 0.0.0.0 --ssl` and the access code from `dashboard-access.yaml` (path printed at startup). Network HTTP requires explicit `--insecure`. See [Security](SECURITY.md).
+- Dashboard ports are **8000** and **8002** (`--port`). The TLS patient endpoint is **7447** (`--endpoint-port`), bound to loopback unless `--endpoint-host` is set.
+- Dashboards bind to `127.0.0.1`. For network access, use `--host 0.0.0.0 --ssl` and the access code from `dashboard-access.yaml` (path printed at startup). Remote dashboards require HTTPS. See [Security](SECURITY.md).
 - Custom HTTPS certificates must cover a local hostname or IP address for native controls.
 
 ### Workspace

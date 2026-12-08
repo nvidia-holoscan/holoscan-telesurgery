@@ -124,7 +124,7 @@ Docker includes the Franka adapter. For native execution, run `./setup.sh --prof
 Create and save a physical device profile on first use:
 
 ```bash
-./run.sh --docker node --patient PATIENT_IP --profile franka
+./run.sh --docker --host-network node --patient PATIENT_IP --patient-fingerprint "$PATIENT_FINGERPRINT" --profile franka
 ```
 
 The default address is `172.16.0.3`. Supply `--franka-address ROBOT_IP` to save a different address; later starts reuse it without the option. Alternatively, add to the node's `devices.yaml`:
@@ -173,13 +173,13 @@ Tool mode uses the vendor forward-kinematics and inverse-kinematics queries, fol
 Start with the MIRA profile:
 
 ```bash
-./run.sh --docker node --patient PATIENT_IP --profile mira
+./run.sh --docker --host-network --docker-socket node --patient PATIENT_IP --patient-fingerprint "$PATIENT_FINGERPRINT" --profile mira
 ```
 
 Copy the vendor API executable to `workspace/mira-api` first (`PATH/mira-api` with `--workspace PATH`). If it is missing on first use in a terminal, the launcher asks for its path. For scripts or unattended startup, supply the path directly:
 
 ```bash
-./run.sh --docker node --patient PATIENT_IP --profile mira \
+./run.sh --docker --host-network --docker-socket node --patient PATIENT_IP --patient-fingerprint "$PATIENT_FINGERPRINT" --profile mira \
   --mira-api /path/to/MiraAPI-linux-arm64-2025-07-18
 ```
 
@@ -188,7 +188,7 @@ The profile checks the executable's ELF architecture, saves it as `workspace/mir
 Later starts reuse the saved executable without prompting:
 
 ```bash
-./run.sh --docker node --patient PATIENT_IP --profile mira
+./run.sh --docker --host-network --docker-socket node --patient PATIENT_IP --patient-fingerprint "$PATIENT_FINGERPRINT" --profile mira
 ```
 
 The node's POD-facing address defaults to `192.168.0.1`. Set `--mira-pod-interface IP` to save a different address; this does not configure the host's network interface or change the POD address embedded in the vendor API. The supplied July build targets `192.168.0.10:10000` (UDP). Configure the node interface as `192.168.0.1/24` for that package.

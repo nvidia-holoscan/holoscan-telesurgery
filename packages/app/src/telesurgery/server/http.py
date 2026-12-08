@@ -162,15 +162,14 @@ def serve(
     ssl=False,
     ssl_cert=None,
     ssl_key=None,
-    insecure=False,
-    endpoint_host="0.0.0.0",  # TLS and patient approval remain required. # nosec B104
+    endpoint_host="127.0.0.1",
 ):
     import fcntl
 
     from telesurgery_core.configuration import save
 
-    if not local_dashboard(host) and not ssl and not insecure:
-        raise ValueError("Network dashboards require --ssl or explicit --insecure")
+    if not local_dashboard(host) and not ssl:
+        raise ValueError("Network dashboards require --ssl")
 
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (directory / "service.lock").open("w") as lock:
@@ -186,10 +185,6 @@ def serve(
             print(
                 f"Dashboard access code: read {token_path}. It changes on every launch.", flush=True
             )
-            if not ssl:
-                logging.warning(
-                    "--insecure: dashboard credentials and actions use unencrypted HTTP"
-                )
         service = Application(role, directory, endpoint_port, endpoint_host=endpoint_host)
         service.controller_token = access.token
         controller_host = dashboard_client_host(host, ssl_cert if ssl else None)

@@ -768,10 +768,11 @@ Each configuration has one measured run. P99.9 can depend on only a few frames i
 
 ## Repeat one configuration
 
-Start patient, node and surgeon services on SDK 5 EA3, approve the node and discover the cameras, then collect a run:
+Start patient, node and surgeon services on SDK 5 EA3, approve the node and discover the cameras, then collect a run. For a new patient address, set `PATIENT_FINGERPRINT` to the SHA-256 value obtained from the patient operator:
 
 ```bash
 .venv-sdk5/bin/python scripts/benchmark.py \
+  --patient-fingerprint "$PATIENT_FINGERPRINT" \
   --camera host:procedure --camera host:room \
   --width 3840 --height 2160 --fps 30 \
   --codec h265 --receiver holoviz \

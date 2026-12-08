@@ -130,7 +130,11 @@ async def run(args):
         try:
             await surgeon.action("disconnect")
             grant = await surgeon.action(
-                "connect", address=args.endpoint, name="Benchmark", robot=False
+                "connect",
+                address=args.endpoint,
+                name="Benchmark",
+                robot=False,
+                fingerprint=args.patient_fingerprint,
             )
             if grant["status"] == "pending":
                 await patient.action("access.approve", id=grant["id"], robot=False)
@@ -256,6 +260,7 @@ def main():
     parser.add_argument("--patient", default="http://127.0.0.1:8000")
     parser.add_argument("--surgeon", default="http://127.0.0.1:8002")
     parser.add_argument("--endpoint", default="127.0.0.1:7447")
+    parser.add_argument("--patient-fingerprint", help="patient SHA-256 fingerprint for first use")
     parser.add_argument("--camera", action="append", required=True)
     parser.add_argument("--width", type=int, required=True)
     parser.add_argument("--height", type=int, required=True)

@@ -8,7 +8,7 @@ import logging
 
 from telesurgery_core.diagnostics.trace import arrive
 from telesurgery_core.transport.peer import Peer
-from telesurgery_core.transport.tls import client_context, pin_peer
+from telesurgery_core.transport.tls import client_context, verify_peer
 
 LOG = logging.getLogger(__name__)
 
@@ -78,12 +78,7 @@ class DirectStreams:
                 reader, writer = await asyncio.wait_for(
                     asyncio.open_connection(route["host"], route["port"], ssl=client_context()), 5
                 )
-                pin_peer(
-                    writer,
-                    f"{route['host']}:{route['port']}",
-                    self.app.directory / "video-peers",
-                    route["fingerprint"],
-                )
+                verify_peer(writer, route["fingerprint"])
                 peer = Peer(reader, writer, reject, event, clock=self.app.clock).start()
                 await peer.call("viewer.attach", {"ticket": route["ticket"]})
                 self.peers[camera] = peer

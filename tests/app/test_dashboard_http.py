@@ -6,10 +6,12 @@
 import asyncio
 import ssl
 import stat
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from aiohttp import TCPConnector
 from aiohttp.test_utils import TestClient, TestServer
 from telesurgery.server.http import create_app
 from telesurgery.server.security import dashboard_client_host, dashboard_tls
@@ -17,13 +19,13 @@ from telesurgery_core.transport.tls import server_context
 
 
 @pytest.mark.parametrize("role", ["patient", "surgeon"])
-def test_cli_refuses_network_http_without_explicit_override(role, capsys):
+def test_cli_refuses_network_http(role, capsys):
     from telesurgery.application.cli import main
 
     with pytest.raises(SystemExit) as error:
         main([role, "--host", "0.0.0.0"])
     assert error.value.code == 2
-    assert "require --ssl or explicit --insecure" in capsys.readouterr().err
+    assert "require --ssl" in capsys.readouterr().err
 
 
 @pytest.mark.asyncio
@@ -179,12 +181,21 @@ def test_native_custom_certificate_does_not_redirect_to_a_remote_host(tmp_path, 
     assert dashboard_client_host("0.0.0.0", tmp_path / "endpoint.pem") == "127.0.0.1"
 
 
+@asynccontextmanager
+async def https_client(app, directory, **kwargs):
+    server = TestServer(app)
+    await server.start_server(ssl=dashboard_tls(directory, "127.0.0.1"))
+    trust = ssl.create_default_context(cafile=str(directory / "https/endpoint.pem"))
+    async with TestClient(server, connector=TCPConnector(ssl=trust), **kwargs) as client:
+        yield client
+
+
 @pytest.mark.asyncio
-async def test_network_dashboard_requires_launch_code_for_all_api_routes():
+async def test_network_dashboard_requires_launch_code_for_all_api_routes(tmp_path):
     service = SimpleNamespace(action=AsyncMock(return_value=True))
     app = create_app(service, "0.0.0.0", token="first-launch")
     app.cleanup_ctx.clear()
-    async with TestClient(TestServer(app)) as client:
+    async with https_client(app, tmp_path) as client:
         assert "Open this dashboard" in await (await client.get("/")).text()
         for route in ("/api/status", "/api/nodes/node/log", "/api/robots/robot/log"):
             assert (await client.get(route)).status == 401
@@ -202,13 +213,24 @@ async def test_network_dashboard_requires_launch_code_for_all_api_routes():
         assert response.status == 200
         cookie = response.cookies[f"telesurgery_access_{client.port}"]
         assert cookie["httponly"]
+        assert cookie["secure"]
         assert cookie["samesite"] == "Strict"
         assert (await client.post("/api/action", json={"action": "status"})).status == 200
         assert "access-form" not in await (await client.get("/")).text()
 
 
 @pytest.mark.asyncio
-async def test_patient_and_surgeon_cookies_do_not_replace_each_other():
+async def test_login_refuses_to_issue_cookie_on_http():
+    app = create_app(SimpleNamespace(), "0.0.0.0", token="test-code")
+    app.cleanup_ctx.clear()
+    async with TestClient(TestServer(app)) as client:
+        response = await client.post("/api/login", json={"token": "test-code"})
+        assert response.status == 403
+        assert not response.cookies
+
+
+@pytest.mark.asyncio
+async def test_patient_and_surgeon_cookies_do_not_replace_each_other(tmp_path):
     from aiohttp import CookieJar
 
     jar = CookieJar(unsafe=True)
@@ -219,8 +241,8 @@ async def test_patient_and_surgeon_cookies_do_not_replace_each_other():
     for app in apps:
         app.cleanup_ctx.clear()
     async with (
-        TestClient(TestServer(apps[0]), cookie_jar=jar) as patient,
-        TestClient(TestServer(apps[1]), cookie_jar=jar) as surgeon,
+        https_client(apps[0], tmp_path, cookie_jar=jar) as patient,
+        https_client(apps[1], tmp_path, cookie_jar=jar) as surgeon,
     ):
         for client, code in ((patient, "patient-code"), (surgeon, "surgeon-code")):
             assert (await client.post("/api/login", json={"token": code})).status == 200

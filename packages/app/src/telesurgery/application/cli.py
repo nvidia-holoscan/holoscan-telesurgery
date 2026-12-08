@@ -44,11 +44,6 @@ def main(argv=None):
             "--host", default="127.0.0.1", help="dashboard bind address (default: 127.0.0.1)"
         )
         command.add_argument("--ssl", action="store_true", help="serve the dashboard over HTTPS")
-        command.add_argument(
-            "--insecure",
-            action="store_true",
-            help="explicitly allow a network dashboard over unencrypted HTTP",
-        )
         command.add_argument("--ssl-cert", type=Path, help="PEM certificate for --ssl")
         command.add_argument("--ssl-key", type=Path, help="PEM private key for --ssl")
         command.add_argument(
@@ -66,8 +61,8 @@ def main(argv=None):
         if role == "patient":
             command.add_argument(
                 "--endpoint-host",
-                default="0.0.0.0",  # nosec B104
-                help="TLS node/surgeon bind address (default: all IPv4 interfaces)",
+                default="127.0.0.1",
+                help="TLS node/surgeon bind address (default: 127.0.0.1)",
             )
             command.add_argument(
                 "--endpoint-port",
@@ -79,6 +74,7 @@ def main(argv=None):
     node.add_argument(
         "--patient", required=True, help="patient hostname or IP (default port: 7447)"
     )
+    node.add_argument("--patient-fingerprint", help="patient SHA-256 fingerprint for first use")
     node.add_argument(
         "--name", type=node_name, help="node name (default: hostname plus environment)"
     )
@@ -133,8 +129,8 @@ def main(argv=None):
     if args.role in {"patient", "surgeon"}:
         from telesurgery.server.security import local_dashboard
 
-        if not local_dashboard(args.host) and not args.ssl and not args.insecure:
-            parser.error("Network dashboards require --ssl or explicit --insecure")
+        if not local_dashboard(args.host) and not args.ssl:
+            parser.error("Network dashboards require --ssl")
         if bool(args.ssl_cert) != bool(args.ssl_key):
             parser.error("--ssl-cert and --ssl-key must be supplied together")
         if args.ssl_cert and not args.ssl:
@@ -204,7 +200,13 @@ def main(argv=None):
                     with register(directory, "node", name):
                         asyncio.run(
                             run_service(
-                                directory, args.patient, name, args.port, args.sim, args.sim_gui
+                                directory,
+                                args.patient,
+                                name,
+                                args.port,
+                                args.sim,
+                                args.sim_gui,
+                                args.patient_fingerprint,
                             )
                         )
                 except asyncio.CancelledError:
@@ -228,7 +230,6 @@ def main(argv=None):
                 ssl=args.ssl,
                 ssl_cert=args.ssl_cert,
                 ssl_key=args.ssl_key,
-                insecure=args.insecure,
                 endpoint_host=getattr(args, "endpoint_host", "127.0.0.1"),
             )
         return 0

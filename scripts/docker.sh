@@ -6,7 +6,9 @@ set -euo pipefail
 root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 sdk="$1"
-shift
+host_network="$2"
+docker_socket="$3"
+shift 3
 workspace="$(realpath -m -- "$root/workspace")"
 app_args=("$@")
 mounts=()
@@ -68,6 +70,10 @@ for ((i=0; i<${#app_args[@]}; i++)); do
         -h|--help) help=true ;;
     esac
 done
+if ! $help && [[ "$role" == node && "$docker_socket" != true ]] && { $simulation || $mira; }; then
+    echo "Isaac Sim and managed MIRA need host Docker access. Supply --docker-socket before node." >&2
+    exit 2
+fi
 # Ask on the host so a file outside the workspace can be mounted into the node.
 if [[ "${1:-}" == node && -t 0 ]] && $mira && ! $api_supplied && ! $simulation && ! $help &&
     [[ ! -f "$workspace/mira-api" ]]; then
@@ -100,12 +106,12 @@ build_args=(--network host --build-arg "SDK=$sdk")
 if [[ -n "${CUDAARCHS:-}" ]]; then build_args+=(--build-arg "CUDAARCHS=$CUDAARCHS"); fi
 docker build "${build_args[@]}" --tag "$image" "$root"
 mkdir -p "$workspace"
-if [[ "${1:-}" == node ]] && $simulation; then
+if [[ "$role" == node ]] && $simulation && ! $help; then
     mkdir -p "$workspace/sim-deps"
     docker run --rm --user "$(id -u):$(id -g)" --volume "$workspace:/workspace" \
         --entrypoint cp "$image" -r /opt/sim-deps/. /workspace/sim-deps/
 fi
-args=(--rm --init --gpus all --network host --hostname "$(hostname)" --user "$(id -u):$(id -g)"
+args=(--rm --init --gpus all --hostname "$(hostname)" --user "$(id -u):$(id -g)"
       --ulimit stack=33554432 --ulimit memlock=-1
       --env PYTHONUNBUFFERED=1
       --env XDG_CACHE_HOME=/tmp/cache --env CUPY_CACHE_DIR=/tmp/cupy
@@ -113,6 +119,9 @@ args=(--rm --init --gpus all --network host --hostname "$(hostname)" --user "$(i
       --volume /etc/passwd:/etc/passwd:ro --volume /etc/group:/etc/group:ro
       --volume "$root:$root:ro" --volume "$workspace:$workspace" --workdir "$root"
       "${mounts[@]}")
+if [[ "$host_network" == true ]] && ! $help; then
+    args+=(--network host)
+fi
 if ! $help && [[ "$role" == patient || "$role" == surgeon || "$role" == node ]]; then
     case "$role" in
         patient) instance="${port:-8000}" ;;
@@ -186,7 +195,7 @@ if [[ "${1:-}" == surgeon || "${1:-}" == controller ]]; then
     done
 fi
 # Simulation and managed physical MIRA controllers use the host Docker service.
-if [[ "${1:-}" == node ]]; then
+if [[ "$role" == node && "$docker_socket" == true ]] && ! $help; then
     args+=(--volume /var/run/docker.sock:/var/run/docker.sock --group-add "$(stat -c %g /var/run/docker.sock)")
 fi
 docker run "${args[@]}" "$image" "${app_args[@]}"

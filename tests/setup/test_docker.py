@@ -61,6 +61,24 @@ def docker_launcher(tmp_path, monkeypatch):
         agent.close()
 
 
+@pytest.mark.parametrize(
+    "options,missing",
+    [
+        (["patient"], "--host-network"),
+        (["--host-network", "node", "--patient", "localhost", "--sim=mira"], "--docker-socket"),
+        (["--docker-socket", "surgeon"], "only supported for a node"),
+    ],
+)
+def test_host_access_requires_explicit_options(docker_launcher, options, missing):
+    root, records = docker_launcher
+    result = subprocess.run(
+        ["bash", str(root / "run.sh"), "--docker", *options], capture_output=True, text=True
+    )
+    assert result.returncode == 2
+    assert missing in result.stdout + result.stderr
+    assert not records.exists()
+
+
 @pytest.mark.parametrize("assignment", [False, True])
 @pytest.mark.parametrize("terminal", [False, True])
 def test_dashboard_certificate_mounts(docker_launcher, tmp_path, monkeypatch, assignment, terminal):
@@ -73,7 +91,15 @@ def test_dashboard_certificate_mounts(docker_launcher, tmp_path, monkeypatch, as
     options = []
     for flag, path in [("--ssl-cert", cert), ("--ssl-key", key), ("--workspace", workspace)]:
         options.extend([f"{flag}={path}"] if assignment else [flag, str(path)])
-    launcher = ["bash", str(root / "run.sh"), "--docker", "patient", "--ssl", *options]
+    launcher = [
+        "bash",
+        str(root / "run.sh"),
+        "--docker",
+        "--host-network",
+        "patient",
+        "--ssl",
+        *options,
+    ]
     if terminal:
         launcher = ["script", "-qec", shlex.join(launcher), "/dev/null"]
     subprocess.run(
@@ -116,7 +142,16 @@ def test_shared_image_and_role_mounts(docker_launcher, options, role, sdk, suffi
     # The tag follows project metadata, rather than a second hard-coded version.
     (root / "pyproject.toml").write_text('[project]\nversion = "0.1.7"\n')
     subprocess.run(
-        ["bash", str(root / "run.sh"), "--docker", "--sdk", str(sdk), *options],
+        [
+            "bash",
+            str(root / "run.sh"),
+            "--docker",
+            *(["--host-network"] if options[0] != "doctor" else []),
+            *(["--docker-socket"] if role == "node-sim" else []),
+            "--sdk",
+            str(sdk),
+            *options,
+        ],
         check=True,
         capture_output=True,
         timeout=10,
@@ -132,7 +167,8 @@ def test_shared_image_and_role_mounts(docker_launcher, options, role, sdk, suffi
     run = commands[-1]
     assert run[-len(options) - 1 :] == [image, *options]
     assert ("SYS_NICE" in run) is (role == "node-real")
-    assert ("/var/run/docker.sock:/var/run/docker.sock" in run) is (role != "dashboard")
+    assert ("/var/run/docker.sock:/var/run/docker.sock" in run) is (role == "node-sim")
+    assert ("--network" in run) is (options[0] != "doctor")
     if role != "node-real":
         if options[0] != "surgeon":
             assert "--device" not in run
@@ -178,6 +214,8 @@ def test_vendor_file_outside_checkout_is_mounted_readonly(docker_launcher, tmp_p
             "bash",
             str(root / "run.sh"),
             "--docker",
+            "--host-network",
+            "--docker-socket",
             "node",
             "--patient",
             "patient",
@@ -193,6 +231,7 @@ def test_vendor_file_outside_checkout_is_mounted_readonly(docker_launcher, tmp_p
     command = commands[-1]
     assert f"{executable}:{executable}:ro" in command
     assert command[-1] == (f"--mira-api={executable}" if assignment else str(executable))
+    assert "/var/run/docker.sock:/var/run/docker.sock" in command
     assert "SYS_NICE" in command
     assert not any("--entrypoint" in c for c in commands)
 
@@ -205,6 +244,8 @@ def test_interactive_vendor_prompt_mounts_host_binary(docker_launcher, tmp_path)
         "bash",
         str(root / "run.sh"),
         "--docker",
+        "--host-network",
+        "--docker-socket",
         "node",
         "--patient",
         "patient",
@@ -246,6 +287,8 @@ def test_explicit_default_binary_remains_writable(docker_launcher, tmp_path):
             "bash",
             str(root / "run.sh"),
             "--docker",
+            "--host-network",
+            "--docker-socket",
             "node",
             "--patient",
             "patient",
@@ -273,7 +316,7 @@ def test_container_identity_uses_canonical_workspace(docker_launcher, tmp_path):
     names = []
     for arguments in ([], ["--workspace", str(workspace)], ["--port=8004"]):
         subprocess.run(
-            ["bash", str(root / "run.sh"), "--docker", "surgeon", *arguments],
+            ["bash", str(root / "run.sh"), "--docker", "--host-network", "surgeon", *arguments],
             check=True,
             capture_output=True,
             timeout=10,
@@ -294,6 +337,8 @@ def test_hsb_selects_image_before_build_without_ssh_credentials(docker_launcher,
             "bash",
             str(root / "run.sh"),
             "--docker",
+            "--host-network",
+            *(["--docker-socket"] if sim else []),
             "node",
             "--patient",
             "localhost",
