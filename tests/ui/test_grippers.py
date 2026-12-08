@@ -158,7 +158,9 @@ async def test_mira_gripper_buttons_and_home_permissions(simulation):
                     await control.hover()
                     before = len(calls)
                     await page.mouse.down()
-                    await page.clock.run_for(350)
+                    # Let the routed HTTP acknowledgements settle between grip ticks.
+                    for _ in range(7):
+                        await page.clock.run_for(50)
                     await page.mouse.up()
                     await page.clock.run_for(100)
                     moves = [c for c in calls[before:] if c["action"] == "robot.move"]

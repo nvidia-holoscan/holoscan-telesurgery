@@ -18,6 +18,14 @@ Licensed under the NVIDIA Software License Agreement (https://docs.nvidia.com/de
 Third-party software is not copied into this source tree. Native setup and the container image download the components below at build or install time. Versions are the pin in uv.lock, dependencies/*.toml, the Dockerfile, or the build script.
 The complete Python dependency inventory selected by the release, including transitive runtime, optional Franka, and development-only packages, is maintained in THIRD_PARTY_DEPENDENCIES.md.
 
+actions/checkout (https://github.com/actions/checkout)
+Version 7.0.1. CI only.
+Licensed under MIT (https://github.com/actions/checkout/blob/v7.0.1/LICENSE)
+
+astral-sh/setup-uv (https://github.com/astral-sh/setup-uv)
+Version 10.4.0. CI only.
+Licensed under MIT (https://github.com/astral-sh/setup-uv/blob/v10.4.0/LICENSE)
+
 Corresponding source for GPL and LGPL components installed from Ubuntu 24.04 is available from the Ubuntu archive for that release. Corresponding source for other copyleft components is at the URLs below.
 
 Haply Inverse Service (https://develop.haply.co/releases/installer/3.5.6)
@@ -64,7 +72,7 @@ Version 2.13.6.
 Licensed under BSD-3-Clause (https://github.com/pybind/pybind11/blob/v2.13.6/LICENSE)
 
 nvidia-nvimgcodec-cu13 (https://github.com/NVIDIA/nvImageCodec)
-Version 0.9.0.20.
+Version 0.10.0.9.
 Licensed under Apache-2.0 (https://github.com/NVIDIA/nvImageCodec)
 
 cupy-cuda13x (https://github.com/cupy/cupy)
@@ -109,8 +117,8 @@ Versions 3.0.1 (SDK builds) and 3.1.0 (Franka). Build tool; uninstalled from the
 Licensed under BSD-3-Clause (https://github.com/wjakob/nanobind/blob/v3.0.1/LICENSE)
 
 CMake (https://gitlab.kitware.com/cmake/cmake)
-Version 4.4.4. Build tool; uninstalled from the runtime image.
-Licensed under BSD-3-Clause (https://github.com/Kitware/CMake/blob/v4.4.4/LICENSE.rst)
+Version 4.4.5. Build tool; uninstalled from the runtime image.
+Licensed under BSD-3-Clause (https://github.com/Kitware/CMake/blob/v4.4.5/LICENSE.rst)
 
 Ninja (https://github.com/ninja-build/ninja)
 Version 1.13.2. Build tool; uninstalled from the runtime image.
@@ -162,8 +170,8 @@ Version 0.2.0.
 Licensed under MIT (https://github.com/pydron/ifaddr/blob/0.2.0/LICENSE.txt)
 
 numpy (https://github.com/numpy/numpy)
-Version 2.5.4.
-Licensed under BSD-3-Clause (https://github.com/numpy/numpy/blob/v2.5.4/LICENSE.txt)
+Version 2.5.5.
+Licensed under BSD-3-Clause (https://github.com/numpy/numpy/blob/v2.5.5/LICENSE.txt)
 
 opencv-python-headless (https://github.com/opencv/opencv-python)
 Version 5.0.0.93.
@@ -208,8 +216,8 @@ Version 9.1.1. Development dependency.
 Licensed under MIT (https://github.com/pytest-dev/pytest/blob/9.1.1/LICENSE)
 
 pytest-asyncio (https://github.com/pytest-dev/pytest-asyncio)
-Version 1.4.0. Development dependency.
-Licensed under Apache-2.0 (https://github.com/pytest-dev/pytest-asyncio/blob/v1.4.0/LICENSE)
+Version 1.5.0. Development dependency.
+Licensed under Apache-2.0 (https://github.com/pytest-dev/pytest-asyncio/blob/v1.5.0/LICENSE)
 
 pytest-xdist (https://github.com/pytest-dev/pytest-xdist)
 Copyright (c) 2010 Holger Krekel and contributors.
@@ -257,8 +265,8 @@ Version 1.4.3. Development dependency.
 Licensed under Apache-2.0 (https://github.com/cmake-lint/cmake-lint/blob/master/LICENSE)
 
 playwright (https://github.com/microsoft/playwright-python)
-Version 1.63.0. Development dependency.
-Licensed under Apache-2.0 (https://github.com/microsoft/playwright-python/blob/v1.63.0/LICENSE)
+Version 1.65.2. Development dependency.
+Licensed under Apache-2.0 (https://github.com/microsoft/playwright-python/blob/v1.65.2/LICENSE)
 
 Ubuntu 24.04 packages installed by setup.sh, the Dockerfile, or scripts/build_franka.sh. Versions are those of the Ubuntu 24.04 archive and are not pinned.
 
