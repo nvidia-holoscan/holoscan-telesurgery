@@ -82,7 +82,7 @@ def test_holoviz_picture_carries_the_outline_and_is_untouched_without_an_area(co
         assert zoomed.shape == (HEIGHT // 2, WIDTH // 2, 3)
         left = round((0.3 - 0.25) * WIDTH)  # the area's left edge inside the 0.25-0.75 crop
         row = zoomed[HEIGHT // 4, left - 4 : left + 4]
-        assert (row == region.OUTLINE_LINE).all(axis=1).sum() == 2
+        assert (row == region.OUTLINE_LINE).all(axis=1).sum() == 1
         np.testing.assert_allclose(zoomed[HEIGHT // 4, WIDTH // 4], [170, 90, 20], atol=6)
         stream.viewer.zoom = zoom_settings()
 
@@ -113,9 +113,9 @@ def test_outline_is_visible_at_camera_resolutions(width, height):
         stream.viewer.outline = (width, height, halo, line)
         image = stream.show()
         assert (colours(image, line) == region.OUTLINE_LINE).all()
-        # Two lines once the picture is scaled to the 720-line window Holoviz opens with.
+        # Two source pixels at FHD and four at 4K.
         column = image[: height // 2, width // 2]
-        assert (column == region.OUTLINE_LINE).all(axis=1).sum() == height // 360
+        assert (column == region.OUTLINE_LINE).all(axis=1).sum() == height // 540
     finally:
         stream.close()
 

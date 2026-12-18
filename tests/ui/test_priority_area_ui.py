@@ -597,14 +597,19 @@ async def test_outline_and_drawing_follow_zoom_pan_resize_and_side_by_side_depth
         expected = pytest.approx([0.3, 0.25, 0.7, 0.75], abs=0.004)
         assert await outline(page) == expected
 
-        async def stroke():
-            return await page.locator(".region-line").evaluate(
-                """line => parseFloat(getComputedStyle(line).strokeWidth)
-                    * line.closest('.depth-stage').getBoundingClientRect().width
-                    / line.closest('.depth-stage').clientWidth"""
+        async def strokes():
+            return await page.locator(".region-overlay").evaluate(
+                """overlay => {
+                    const stage = overlay.closest('.depth-stage');
+                    const scale = stage.getBoundingClientRect().width / stage.clientWidth;
+                    return ['.region-line', '.region-halo'].map(selector => {
+                        const shape = overlay.querySelector(selector);
+                        return parseFloat(getComputedStyle(shape).strokeWidth) * scale;
+                    });
+                }"""
             )
 
-        assert await stroke() == pytest.approx(2, abs=0.05)
+        assert await strokes() == pytest.approx([1.5, 3.5], abs=0.05)
         # Zoomed and panned, the outline stays on the same part of the picture.
         zoom_in = page.get_by_role("button", name="Zoom in", exact=True)
         for _ in range(4):
@@ -614,7 +619,7 @@ async def test_outline_and_drawing_follow_zoom_pan_resize_and_side_by_side_depth
         frame = await picture(page)
         assert frame["width"] == pytest.approx(viewport["width"] * 2, abs=1)
         assert await outline(page) == expected
-        assert await stroke() == pytest.approx(2, abs=0.05)  # same width on screen
+        assert await strokes() == pytest.approx([1.5, 3.5], abs=0.05)  # same width on screen
         await page.mouse.move(viewport["x"] + 400, viewport["y"] + 300)
         await page.mouse.down()
         await page.mouse.move(viewport["x"] + 250, viewport["y"] + 200, steps=5)

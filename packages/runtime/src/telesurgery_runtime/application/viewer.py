@@ -348,15 +348,18 @@ async def run(config, report):
                     if stamp is not None and stamp != request_versions.get(region_request):
                         request_versions[region_request] = stamp
                         area = area_points(json.loads(region_request.read_text()).get("points"))
-                    if (area, source.picture) != outlined:
-                        outlined = (area, source.picture)
+                    picture, scale = source.picture, source.zoom["scale"]
+                    if (area, picture, scale) != outlined:
+                        outlined = (area, picture, scale)
                         # Off this loop: it also delivers the video packets.
                         source.outline = (
                             (
-                                *source.picture,
-                                *await asyncio.to_thread(region.outline, area, *source.picture),
+                                *picture,
+                                *await asyncio.to_thread(
+                                    region.outline, area, *picture, scale=scale
+                                ),
                             )
-                            if area and source.picture
+                            if area and picture
                             else None
                         )
                     source.stills.want(still_wanted(still_request))

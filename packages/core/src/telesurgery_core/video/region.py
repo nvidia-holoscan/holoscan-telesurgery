@@ -66,14 +66,13 @@ def _band(columns, rows, thickness, width, height):
     return np.unique(y[:, :, None] * width + x[:, None, :]).astype(np.int32)
 
 
-def outline(points, width, height):
+def outline(points, width, height, *, scale=1.0):
     """Pixels of the area's outline in a width x height picture: (halo, line).
 
     Both are sorted flat indices (row * width + column) for the native viewer, which
-    has no overlay layer and paints them into each frame. The window opens at 720 lines
-    and scales the picture to fit, so the line is 2 pixels at that size (3 at 1080 lines,
-    6 at 2160), as wide as the dashboard draws it. The dark halo around it keeps it
-    visible on any content.
+    has no overlay layer and paints them into each frame before cropping for zoom.
+    Size the line and its dark halo for the visible height so zooming in does not
+    magnify the stroke. Each band needs at least one source pixel.
     """
     polygon = np.asarray(points, dtype=np.float64) * (width, height)
     columns, rows = [], []
@@ -87,8 +86,9 @@ def outline(points, width, height):
     # Each pixel of the path once, however many samples fell in it.
     path = np.unique(rows * width + columns)
     rows, columns = path // width, path % width
-    line = max(2, round(height / 360))
-    halo = line + 2 * max(1, round(height / 720))
+    visible_height = height / scale
+    line = max(1, round(visible_height / 540))
+    halo = line + 2 * max(1, round(visible_height / 1080))
     return _band(columns, rows, halo, width, height), _band(columns, rows, line, width, height)
 
 

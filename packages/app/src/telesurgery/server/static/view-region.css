@@ -21,8 +21,8 @@
     stroke-linejoin: round;
     vector-effect: non-scaling-stroke;
 }
-.region-halo { stroke: #0c120fb0; stroke-width: calc(5px / var(--region-scale)); }
-.region-line { stroke: #b7ef66; stroke-width: calc(2px / var(--region-scale)); }
+.region-halo { stroke: #0c120fb0; stroke-width: calc(3.5px / var(--region-scale)); }
+.region-line { stroke: #b7ef66; stroke-width: calc(1.5px / var(--region-scale)); }
 .region-overlay[data-state="saving"] .region-line { stroke-dasharray: 6 5; }
 .view-viewport[data-region] { cursor: crosshair; touch-action: none; }
 /* The tools lead the view's zoom bar; a hairline separates the two groups. */
