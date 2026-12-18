@@ -12,7 +12,9 @@ import sys
 import aiohttp
 import pytest
 from aiortc import RTCPeerConnection, RTCRtpSender, RTCSessionDescription
+from telesurgery.nodes.address import fingerprint
 from telesurgery_core.configuration import save
+from telesurgery_core.transport.tls import server_context
 
 pytestmark = [pytest.mark.sdk, pytest.mark.gpu, pytest.mark.asyncio]
 
@@ -41,6 +43,9 @@ async def test_live_video_and_shutdown(tmp_path):
         a.bind(("127.0.0.1", 0))
         b.bind(("127.0.0.1", 0))
         port, endpoint = a.getsockname()[1], b.getsockname()[1]
+    # Create the patient identity before the two processes start concurrently.
+    patient = workspace / f"patient-{port}"
+    server_context(patient)
     log = (tmp_path / "service.log").open("w")
     process = subprocess.Popen(
         [
@@ -60,14 +65,24 @@ async def test_live_video_and_shutdown(tmp_path):
         env={**os.environ, "PYTHONUNBUFFERED": "1"},
     )
     node_log = (tmp_path / "node.log").open("w")
+    # The node starts every discovered camera. Limit it to the synthetic fixture.
     node_process = subprocess.Popen(
         [
             sys.executable,
-            "-m",
-            "telesurgery",
+            "-c",
+            """
+from telesurgery.application.cli import main
+from telesurgery.nodes import local
+
+local.camera_devices = list
+local.discover_hsb = dict
+raise SystemExit(main())
+""",
             "node",
             "--patient",
             f"127.0.0.1:{endpoint}",
+            "--patient-fingerprint",
+            fingerprint(patient),
             "--workspace",
             str(workspace),
         ],
@@ -103,6 +118,7 @@ async def test_live_video_and_shutdown(tmp_path):
             url = f"http://localhost:{port}"
             async with asyncio.timeout(20):
                 while True:
+                    assert node_process.poll() is None, (tmp_path / "node.log").read_text()
                     async with http.get(url + "/api/status") as response:
                         state = await response.json()
                     if state["node_requests"]:
@@ -120,6 +136,7 @@ async def test_live_video_and_shutdown(tmp_path):
                     if any(c["id"] == f"{key}:test" for c in state["cameras"]):
                         break
                     await asyncio.sleep(0.05)
+            assert [c["id"] for c in state["cameras"]] == [f"{key}:test"]
             async with http.post(
                 url + "/api/action",
                 json={

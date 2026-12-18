@@ -8,6 +8,7 @@ import math
 import time
 
 import pytest
+from telesurgery.nodes.address import fingerprint
 from telesurgery_robots.adapters.registry import adapter_type
 from telesurgery_runtime.application.robots import Controller, Robots
 
@@ -407,7 +408,12 @@ async def test_robot_feedback_requires_robot_access(tmp_path, monkeypatch, enrol
         await patient.start()
         await surgeon.start()
         node, node_id = await enrolled_node(patient, tmp_path / "node")
-        identity = await surgeon.connect(f"127.0.0.1:{patient.endpoint_port}", "Observer", False)
+        identity = await surgeon.connect(
+            f"127.0.0.1:{patient.endpoint_port}",
+            "Observer",
+            False,
+            patient_fingerprint=fingerprint(patient.directory),
+        )
         await patient.action("access.approve", {"id": identity["id"], "robot": False})
         node.node.robots.devices["gantry"].adapter.position[1] = 23
         key = f"{node_id}:gantry"
@@ -791,7 +797,12 @@ async def test_node_clock_excludes_slow_discovery(tmp_path, monkeypatch, enrolle
         # not create a 350 ms clock offset and expire otherwise fresh commands.
         assert abs(clocks[2]) < 0.05
         await surgeon.start()
-        grant = await surgeon.connect(f"127.0.0.1:{patient.endpoint_port}", "Operator", True)
+        grant = await surgeon.connect(
+            f"127.0.0.1:{patient.endpoint_port}",
+            "Operator",
+            True,
+            patient_fingerprint=fingerprint(patient.directory),
+        )
         await patient.action("access.approve", {"id": grant["id"], "robot": True})
         async with asyncio.timeout(10):
             while surgeon.remote_status.get("status") != "approved":
