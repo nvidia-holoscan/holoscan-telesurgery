@@ -9,6 +9,7 @@ import json
 import threading
 
 import pytest
+from telesurgery.nodes.address import fingerprint
 
 pytest.importorskip("holoscan")
 from telesurgery.controller.replay import Catalog, Rendezvous  # noqa: E402
@@ -68,7 +69,10 @@ async def test_independent_versius_arm_leases_and_disconnect(tmp_path, enrolled_
             for i, surgeon in enumerate(surgeons):
                 await surgeon.start()
                 grant = await surgeon.connect(
-                    f"127.0.0.1:{patient.endpoint_port}", f"Surgeon {i + 1}", True
+                    f"127.0.0.1:{patient.endpoint_port}",
+                    f"Surgeon {i + 1}",
+                    True,
+                    patient_fingerprint=fingerprint(patient.directory),
                 )
                 grants.append(grant["id"])
                 await patient.action("access.approve", {"id": grant["id"], "robot": True})

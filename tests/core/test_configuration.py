@@ -3,6 +3,7 @@
 
 """Configuration writes preserve credentials and private file permissions."""
 
+import os
 import stat
 
 import pytest
@@ -20,6 +21,24 @@ def test_private_yaml_and_atomic_replacement(tmp_path):
     save(path, {})
     assert load(path) == {}
     assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_permissive_umask_keeps_files_and_new_directories_private(tmp_path):
+    shared = tmp_path / "shared"
+    shared.mkdir()
+    shared.chmod(0o755)
+    previous = os.umask(0)
+    try:
+        save(shared / "peers.yaml", {"host:7447": "pin"})
+        save(tmp_path / "state" / "node" / "surgeons.yaml", {"token": "private"})
+    finally:
+        os.umask(previous)
+    # The file is private even where the operator made its directory readable.
+    assert stat.S_IMODE((shared / "peers.yaml").stat().st_mode) == 0o600
+    assert stat.S_IMODE(shared.stat().st_mode) == 0o755
+    created = tmp_path / "state" / "node"
+    assert stat.S_IMODE(created.stat().st_mode) == 0o700
+    assert stat.S_IMODE((created / "surgeons.yaml").stat().st_mode) == 0o600
 
 
 def test_invalid_configuration_never_overwrites_the_original(tmp_path):

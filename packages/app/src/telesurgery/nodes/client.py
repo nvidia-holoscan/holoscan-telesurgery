@@ -192,11 +192,21 @@ class NodeClient:
                 await self.node.close()
 
 
-async def run_service(directory, patient, name, video_port=0, environment=None, sim_gui=False):
+async def run_service(
+    directory,
+    patient,
+    name,
+    video_port=0,
+    environment=None,
+    sim_gui=False,
+    patient_fingerprint=None,
+):
     host, port, _ = endpoint(patient, 7447)
     identity = load(directory / "identity.yaml") or {"token": secrets.token_urlsafe(32)}
     save(directory / "identity.yaml", identity)
     config = {**identity, "name": name, "host": host, "port": port, "video_port": video_port}
+    if patient_fingerprint:
+        config["fingerprint"] = patient_fingerprint
     print(
         f"Requesting access to patient at {patient}. Approve this node in Patient → Nodes.",
         flush=True,

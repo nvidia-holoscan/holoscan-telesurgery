@@ -14,8 +14,25 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-from telesurgery.nodes.address import endpoint
+from telesurgery.nodes.address import endpoint, fingerprint
 from telesurgery_core.configuration import load, save
+
+
+@pytest.mark.asyncio
+async def test_new_node_requires_patient_fingerprint_before_admission(tmp_path, monkeypatch):
+    from telesurgery.nodes.client import NodeClient
+
+    writer = Mock()
+    writer.wait_closed = AsyncMock()
+    monkeypatch.setattr(asyncio, "open_connection", AsyncMock(return_value=(AsyncMock(), writer)))
+    node = object.__new__(NodeClient)
+    node.directory = tmp_path
+    node.config = {"host": "patient", "port": 7447}
+    with pytest.raises(PermissionError, match="Supply the SHA-256 fingerprint"):
+        await node.connect()
+    writer.write.assert_not_called()
+    writer.wait_closed.assert_awaited_once()
+    assert not (tmp_path / "peers.yaml").exists()
 
 
 @pytest.mark.asyncio
@@ -155,6 +172,7 @@ async def test_node_admission_identity_rejection_and_restart(tmp_path, monkeypat
                 tmp_path / str(i),
                 {
                     "host": "127.0.0.1",
+                    "fingerprint": fingerprint(patient.directory),
                     "port": patient.endpoint_port,
                     "name": "Same name",
                     "token": secrets.token_urlsafe(32),
@@ -230,7 +248,12 @@ async def test_approved_node_video_goes_directly_to_surgeon(tmp_path, enrolled_n
         await patient.start()
         node, key = await enrolled_node(patient, directory)
         await surgeon.start()
-        admission = await surgeon.connect(f"127.0.0.1:{patient.endpoint_port}", "Observer", False)
+        admission = await surgeon.connect(
+            f"127.0.0.1:{patient.endpoint_port}",
+            "Observer",
+            False,
+            patient_fingerprint=fingerprint(patient.directory),
+        )
         await patient.action("access.approve", {"id": admission["id"]})
         camera = f"{key}:fixture"
         await until(lambda: camera in {c["id"] for c in surgeon.remote_status.get("cameras", [])})

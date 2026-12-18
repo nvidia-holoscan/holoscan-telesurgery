@@ -64,18 +64,26 @@ def client_context():
     return context
 
 
-def pin_peer(writer, address, directory, expected=None):
+def verify_peer(writer, expected):
+    if not expected:
+        raise PermissionError("Supply the SHA-256 fingerprint from the patient startup log")
     certificate = writer.get_extra_info("ssl_object").getpeercert(binary_form=True)
     fingerprint = hashlib.sha256(certificate).hexdigest()
-    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if not isinstance(expected, str) or expected.lower() != fingerprint:
+        raise PermissionError("Patient endpoint identity changed or fingerprint is incorrect")
+    return fingerprint
+
+
+def pin_peer(writer, address, directory, expected=None):
     from telesurgery_core.configuration import load, save
 
     path = directory / "peers.yaml"
     peers = load(path)
-    known = expected or peers.get(address)
+    known = peers.get(address)
+    fingerprint = verify_peer(writer, expected or known)
     if known and known != fingerprint:
-        raise PermissionError("Patient endpoint identity changed; reconnect to a verified endpoint")
-    if address not in peers:
+        raise PermissionError("Patient endpoint identity changed; check the saved fingerprint")
+    if not known:
         peers[address] = fingerprint
         save(path, peers)
     return fingerprint

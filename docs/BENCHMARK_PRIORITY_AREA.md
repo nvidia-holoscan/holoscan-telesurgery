@@ -1,6 +1,8 @@
 # Priority area: what it changes
 
-A priority area is a region a surgeon draws on a camera view. The patient-side encoder then keeps picture quality inside it and spends less on the rest of the picture. Pixels are not altered and the stream decodes like any other. This page records what the encoder does with an area, measured through the product's own encoder (`telesurgery_core.video.codecs.GpuCodec`) with its default settings.
+A priority area is a region a surgeon draws on a camera view. The patient-side encoder then keeps picture quality inside it and spends less on the rest of the picture. Pixels are not altered and the stream decodes like any other. These measurements used the product's own encoder (`telesurgery_core.video.codecs.GpuCodec`).
+
+The bitrate-limited runs used the former default of VBR with equal average and maximum bitrates. To reproduce them, select VBR and set both fields to the reported limit. The current default is native CBR, which can add filler bytes and change the measured bandwidth.
 
 ## Summary
 

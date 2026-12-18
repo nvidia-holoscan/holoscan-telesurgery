@@ -85,6 +85,7 @@ def virtual_display_server(tmp_path_factory):
 
 @pytest_asyncio.fixture
 async def enrolled_node(monkeypatch):
+    from telesurgery.nodes.address import fingerprint
     from telesurgery.nodes.client import NodeClient
 
     # Admission/integration fixtures use devices.yaml, never cameras attached
@@ -102,7 +103,9 @@ async def enrolled_node(monkeypatch):
             "token": secrets.token_urlsafe(32),
             "video_port": 0,
         }
-        node = NodeClient(directory, settings, environment)
+        node = NodeClient(
+            directory, {"fingerprint": fingerprint(patient.directory), **settings}, environment
+        )
         task = asyncio.create_task(node.run())
         tasks.append(task)
         async with asyncio.timeout(20):

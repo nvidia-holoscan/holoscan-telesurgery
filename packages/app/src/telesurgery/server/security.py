@@ -83,6 +83,8 @@ class DashboardAccess:
     async def login(self, request):
         from telesurgery_core.transport.json import loads
 
+        if not request.secure:
+            raise web.HTTPForbidden(text="Dashboard login requires HTTPS")
         body = await request.json(loads=loads)
         value = body.get("token") if isinstance(body, dict) else None
         if (
@@ -98,7 +100,7 @@ class DashboardAccess:
             self.cookie_name(request),
             self.token,
             httponly=True,
-            secure=request.secure,
+            secure=True,
             samesite="Strict",
             path="/",
         )
